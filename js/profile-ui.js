@@ -170,7 +170,6 @@ async function renderMyProfileTab() {
     const dirty = bioInp.value !== origBio || draftAvatar !== (p.avatar || 'logo.png') || draftBanner !== (p.banner || 'linear-gradient(135deg,#064e3b,#0f172a)');
     saveBar.classList.toggle('hidden', !dirty);
   };
-
   bioInp.oninput = checkDirty;
 
   document.getElementById('prof-reset-draft').onclick = () => {
@@ -191,15 +190,11 @@ async function renderMyProfileTab() {
       await window.logAudit?.('PROFILE_UPDATE', `@${p.username}`, 'Updated profile bio/avatar/banner');
       await window.refreshMyProfile();
       window.notify('Profile changes saved!');
-    } catch (err) {
-      window.notify('Save failed: ' + err.message, true);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Save Changes';
-    }
+    } catch (err) { window.notify('Save failed: ' + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Save Changes'; }
   };
 
-  document.getElementById('reset-my-gear').onclick = async () => {
+  document.getElementById('reset-my-gear').onclick = () => {
     draftAvatar = 'logo.png';
     draftBanner = 'linear-gradient(135deg,#064e3b,#0f172a)';
     avPrev.src = 'logo.png';
@@ -290,71 +285,44 @@ function renderDailyMysteryCards() {
   });
 }
 
-async function renderPartnersTab() {
+const HARDCODED_PARTNERS = [
+  { name: 'VortexOS', tag: 'PARTNER NETWORK', image: 'Vortex.png', desc: 'Vortex is a next-gen community and messaging platform built for instant collaboration.', url: 'https://vortexos.net' }
+];
+
+const HARDCODED_CREDITS = [
+  { name: 'KingstenVibes', role: 'Owner & Founder', image: 'KingstenVibes.png', desc: 'Owner of ZynkOS + Partner Proxies Hub OG Developer' },
+  { name: 'Hacker41', role: 'Beta Tester + Helper', image: 'Hacker41.png', desc: 'Helped test and find bugs before beta launch!' },
+  { name: 'Alex Mercer', role: 'Lead Systems Architect & Co-Developer', image: 'AlexMercer.png', desc: 'Engineered ZynkOS architecture, security, chat, economy & live UI systems.' }
+];
+
+function renderPartnersTab() {
   const grid = document.getElementById('partners-grid');
-  if (!grid || !window.sbRest) return;
-  const rows = await window.sbRest('zynk_partners?order=id.asc').catch(() => []);
-  const list = Array.isArray(rows) ? rows : [];
-  grid.innerHTML = list.map(pt => `
+  if (!grid) return;
+  grid.innerHTML = HARDCODED_PARTNERS.map(pt => `
     <div class="glass-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
       <div>
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-          <img src="${safeAvatar(pt.image_url)}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--neon-emerald);" />
-          <div>
-            <span class="pill" style="border-color:#06b6d4;color:#06b6d4;font-size:0.7rem;">${pt.tag || 'PARTNER'}</span>
-            <h3 style="margin-top:4px;">${pt.name}</h3>
-          </div>
+          <img src="${pt.image}" onerror="this.src='logo.png'" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--neon-emerald);" />
+          <div><span class="pill" style="border-color:#06b6d4;color:#06b6d4;font-size:0.7rem;">${pt.tag}</span><h3 style="margin-top:4px;">${pt.name}</h3></div>
         </div>
-        <p class="sub-text">${pt.description || 'Official ZynkOS Network Partner.'}</p>
+        <p class="sub-text">${pt.desc}</p>
       </div>
       ${pt.url ? `<a href="${pt.url}" target="_blank" rel="noopener" class="btn-neon" style="text-align:center;text-decoration:none;">Visit ${pt.name} ↗</a>` : ''}
-    </div>`).join('') || `<div class="glass-card" style="grid-column:1/-1;"><p class="sub-text">Official partners will appear here soon!</p></div>`;
+    </div>`).join('');
 }
-async function renderCreditsTab() {
+
+function renderCreditsTab() {
   const grid = document.getElementById('credits-grid');
-  if (!grid || !window.sbRest) return;
-  const [customRows, staffUsers] = await Promise.all([
-    window.sbRest('zynk_credits?order=id.asc').catch(() => []),
-    window.sbRest('users?role=in.(FOUNDER,HEAD%20DEV,DEVELOPER,ADMIN,MODERATOR,DESIGNER,BETA)&select=id,username,avatar,role,equipped_color,bio&order=xp.desc').catch(() => [])
-  ]);
-
-  const seen = new Set();
-  const cards = [];
-
-  (Array.isArray(customRows) ? customRows : []).forEach(c => {
-    seen.add(c.name.toLowerCase());
-    cards.push(`
-      <div class="glass-card" style="display:flex;align-items:center;gap:14px;">
-        <img src="${safeAvatar(c.image_url)}" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid var(--neon-emerald);" />
-        <div style="flex:1;min-width:0;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong>${c.name}</strong>
-            <span class="pill" style="border-color:#f59e0b;color:#f59e0b;font-size:0.7rem;">${c.role_label || 'Contributor'}</span>
-          </div>
-          <p class="sub-text" style="margin-top:4px;">${c.description || 'ZynkOS Contributor'}</p>
-        </div>
-        ${c.user_uid ? `<button class="btn-outline" style="padding:6px 12px;font-size:0.8rem;" onclick="openUserModal('${c.user_uid}')">View Profile</button>` : ''}
-      </div>`);
-  });
-
-  (Array.isArray(staffUsers) ? staffUsers : []).forEach(u => {
-    if (seen.has(u.username.toLowerCase())) return;
-    cards.push(`
-      <div class="glass-card" style="display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="openUserModal('${u.id}')">
-        <img src="${safeAvatar(u.avatar)}" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid ${u.equipped_color || '#10b981'};" />
-        <div style="flex:1;min-width:0;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="color:${u.equipped_color || '#10b981'}">${u.username}</strong>
-            <span class="pill" style="font-size:0.7rem;">${u.role}</span>
-          </div>
-          <p class="sub-text" style="margin-top:4px;">${String(u.bio || 'ZynkOS Staff & Team Member.').slice(0, 80)}</p>
-        </div>
-      </div>`);
-  });
-
-  grid.innerHTML = cards.join('');
+  if (!grid) return;
+  grid.innerHTML = HARDCODED_CREDITS.map(c => `
+    <div class="glass-card" style="display:flex;align-items:center;gap:14px;">
+      <img src="${c.image}" onerror="this.src='logo.png'" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid var(--neon-emerald);" />
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>${c.name}</strong><span class="pill" style="border-color:#f59e0b;color:#f59e0b;font-size:0.7rem;">${c.role}</span></div>
+        <p class="sub-text" style="margin-top:4px;">${c.desc}</p>
+      </div>
+    </div>`).join('');
 }
-
 let activeLegalTab = 'RULES';
 
 function renderRulesAndLegalTab() {
@@ -378,5 +346,13 @@ function renderRulesAndLegalTab() {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => { renderMyProfileTab(); renderDailyMysteryCards(); renderPartnersTab(); renderCreditsTab(); renderRulesAndLegalTab(); });
-window.addEventListener('zynk-profile-updated', () => { renderMyProfileTab(); renderDailyMysteryCards(); renderPartnersTab(); renderCreditsTab(); renderRulesAndLegalTab(); });
+async function syncDashboardAnnouncements() {
+  const feed = document.getElementById('dash-announcements') || document.getElementById('announcements-list');
+  if (!feed || !window.sbRest) return;
+  const rows = await window.sbRest('announcements?order=id.desc&limit=10').catch(() => []);
+  const list = Array.isArray(rows) ? rows : [];
+  feed.innerHTML = list.map(a => `<div style="padding:12px 14px;border-radius:10px;background:#04070b;border:1px solid rgba(255,255,255,0.06);margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--neon-emerald)">${a.title}</strong><span class="mono-dim">by @${a.author || 'Founder'}</span></div><p class="sub-text" style="margin-top:4px;">${a.body}</p></div>`).join('') || `<div class="mono-dim">No announcements yet.</div>`;
+}
+
+window.addEventListener('DOMContentLoaded', () => { renderMyProfileTab(); renderDailyMysteryCards(); renderPartnersTab(); renderCreditsTab(); renderRulesAndLegalTab(); syncDashboardAnnouncements(); });
+window.addEventListener('zynk-profile-updated', () => { renderMyProfileTab(); renderDailyMysteryCards(); renderPartnersTab(); renderCreditsTab(); renderRulesAndLegalTab(); syncDashboardAnnouncements(); });
