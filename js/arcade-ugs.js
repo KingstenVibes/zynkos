@@ -15,6 +15,6 @@ if (gameBox) {
   gameBox.innerHTML = `
     <div style="margin:auto;text-align:center;padding:30px;color:#94a3b8;">
       <h2 style="color:#10b981;margin-bottom:8px;">UGS HTML Ultimate Games // Standby</h2>
-      <p>Ready whenever you want to drop in your UGS single-file HTML games.</p>
+      <p>Coming Soon! Be patient..</p>
     </div>`;
 }
