@@ -292,7 +292,7 @@ const HARDCODED_PARTNERS = [
 const HARDCODED_CREDITS = [
   { name: 'KingstenVibes', role: 'Owner & Founder', image: 'KingstenVibes.png', desc: 'Owner of ZynkOS + Partner Proxies Hub OG Developer' },
   { name: 'Hacker41', role: 'Beta Tester + Helper', image: 'Hacker41.png', desc: 'Helped test and find bugs before beta launch!' },
-  { name: 'Alex Mercer', role: 'Lead Systems Architect & Co-Developer', image: 'AlexMercer.png', desc: 'Engineered ZynkOS architecture, security, chat, economy & live UI systems.' }
+  { name: 'Alex Mercer', role: 'Developer', image: 'AlexMercer.png', desc: 'Helped Developed the site.' }
 ];
 
 function renderPartnersTab() {
